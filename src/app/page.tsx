@@ -1,103 +1,250 @@
-import Image from "next/image";
+'use client';
+import { useState, useEffect } from 'react';
+import {
+  Container,
+  Grid,
+  Card,
+  CardContent,
+  Typography,
+  Box,
+  Chip,
+  Button,
+  Paper,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions
+} from '@mui/material';
+import { PlayArrow, Stop, AccessTime, Notifications } from '@mui/icons-material';
+import Navbar from '../components/Navbar';
+import CountdownTimer from '../components/CountdownTimer';
+import { useAlarmEngine } from '../hooks/useAlarmEngine';
+import { usePrayerTime } from '../hooks/usePrayerTime';
+import { useAlarm } from '../hooks/useAlarm';
 
-export default function Home() {
+export default function Dashboard() {
+  const { currentAlarm, isPlaying, stopAlarm, activeAlarms } = useAlarmEngine();
+  const { prayerTimes, city } = usePrayerTime();
+  const { prayerAlarms, studyAlarms } = useAlarm();
+  const [currentTime, setCurrentTime] = useState(new Date());
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const getNextAlarm = () => {
+    if (activeAlarms.length > 0) return activeAlarms[0];
+    return null;
+  };
+
+  const getActiveAlarmCount = () => {
+    const prayerCount = Object.values(prayerAlarms)
+      .flat()
+      .filter(alarm => alarm.enabled).length;
+    
+    const studyCount = Object.values(studyAlarms)
+      .flat()
+      .filter(alarm => alarm.enabled).length;
+
+    return prayerCount + studyCount;
+  };
+
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <div>
+      <Navbar />
+      
+      {/* Alarm Alert Dialog */}
+      <Dialog
+        open={isPlaying && !!currentAlarm}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>
+          🔔 Alarm Berbunyi
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="h6" gutterBottom>
+            {currentAlarm?.label}
+          </Typography>
+          <Typography color="textSecondary">
+            Waktu: {currentTime.toLocaleTimeString('id-ID')}
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button
+            variant="contained"
+            color="primary"
+            startIcon={<Stop />}
+            onClick={stopAlarm}
+          >
+            Stop Alarm
+          </Button>
+        </DialogActions>
+      </Dialog>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
+      <Container maxWidth="lg" sx={{ mt: 4, mb: 4 }}>
+        {/* Header with Current Time */}
+        <Box sx={{ mb: 4, textAlign: 'center' }}>
+          <Typography variant="h2" component="div" gutterBottom>
+            {currentTime.toLocaleTimeString('id-ID')}
+          </Typography>
+          <Typography variant="h6" color="textSecondary">
+            {currentTime.toLocaleDateString('id-ID', { 
+              weekday: 'long',
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric'
+            })}
+          </Typography>
+          <Chip 
+            label={`Lokasi: ${city}`}
+            variant="outlined"
+            sx={{ mt: 1 }}
           />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+        </Box>
+
+        <Grid container spacing={3}>
+          {/* Countdown to Next Alarm */}
+          <Grid item xs={12} md={6}>
+            <Card>
+              <CardContent sx={{ textAlign: 'center' }}>
+                <AccessTime sx={{ fontSize: 48, color: 'primary.main', mb: 2 }} />
+                <Typography variant="h6" gutterBottom>
+                  Alarm Berikutnya
+                </Typography>
+                {getNextAlarm() ? (
+                  <>
+                    <Typography variant="h4" color="primary" gutterBottom>
+                      <CountdownTimer targetTime={getNextAlarm()!.time} />
+                    </Typography>
+                    <Typography variant="body1">
+                      {getNextAlarm()!.label}
+                    </Typography>
+                    <Typography variant="body2" color="textSecondary">
+                      {getNextAlarm()!.time.toLocaleTimeString('id-ID')}
+                    </Typography>
+                  </>
+                ) : (
+                  <Typography variant="body1" color="textSecondary">
+                    Tidak ada alarm mendatang
+                  </Typography>
+                )}
+              </CardContent>
+            </Card>
+          </Grid>
+
+          {/* Active Alarms Summary */}
+          <Grid item xs={12} md={6}>
+            <Card>
+              <CardContent sx={{ textAlign: 'center' }}>
+                <Notifications sx={{ fontSize: 48, color: 'secondary.main', mb: 2 }} />
+                <Typography variant="h6" gutterBottom>
+                  Ringkasan Alarm
+                </Typography>
+                <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2, mt: 2 }}>
+                  <Paper variant="outlined" sx={{ p: 2, minWidth: 100 }}>
+                    <Typography variant="h4" color="primary">
+                      {Object.values(prayerAlarms).flat().filter(a => a.enabled).length}
+                    </Typography>
+                    <Typography variant="body2">
+                      Alarm Sholat
+                    </Typography>
+                  </Paper>
+                  <Paper variant="outlined" sx={{ p: 2, minWidth: 100 }}>
+                    <Typography variant="h4" color="secondary">
+                      {Object.values(studyAlarms).flat().filter(a => a.enabled).length}
+                    </Typography>
+                    <Typography variant="body2">
+                      Alarm Belajar
+                    </Typography>
+                  </Paper>
+                </Box>
+              </CardContent>
+            </Card>
+          </Grid>
+
+          {/* Today's Prayer Times */}
+          <Grid item xs={12} md={6}>
+            <Card>
+              <CardContent>
+                <Typography variant="h6" gutterBottom>
+                  Waktu Sholat Hari Ini
+                </Typography>
+                {prayerTimes ? (
+                  <Box>
+                    {Object.entries(prayerTimes).map(([key, time]) => (
+                      <Box key={key} sx={{ 
+                        display: 'flex', 
+                        justifyContent: 'space-between',
+                        py: 1,
+                        borderBottom: '1px solid',
+                        borderColor: 'divider'
+                      }}>
+                        <Typography>
+                          {key.charAt(0).toUpperCase() + key.slice(1)}
+                        </Typography>
+                        <Typography fontWeight="bold">
+                          {time}
+                        </Typography>
+                      </Box>
+                    ))}
+                  </Box>
+                ) : (
+                  <Typography color="textSecondary">
+                    Memuat waktu sholat...
+                  </Typography>
+                )}
+              </CardContent>
+            </Card>
+          </Grid>
+
+          {/* Upcoming Alarms List */}
+          <Grid item xs={12} md={6}>
+            <Card>
+              <CardContent>
+                <Typography variant="h6" gutterBottom>
+                  Alarm Mendatang
+                </Typography>
+                {activeAlarms.slice(0, 5).map((alarm, index) => (
+                  <Box
+                    key={alarm.id}
+                    sx={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      py: 1,
+                      borderBottom: index < activeAlarms.length - 1 ? '1px solid' : 'none',
+                      borderColor: 'divider'
+                    }}
+                  >
+                    <Box>
+                      <Typography variant="body2" fontWeight="bold">
+                        {alarm.label}
+                      </Typography>
+                      <Typography variant="caption" color="textSecondary">
+                        {alarm.time.toLocaleTimeString('id-ID')}
+                      </Typography>
+                    </Box>
+                    <Chip
+                      label={alarm.type === 'prayer' ? 'Sholat' : 'Belajar'}
+                      size="small"
+                      color={alarm.type === 'prayer' ? 'primary' : 'secondary'}
+                    />
+                  </Box>
+                ))}
+                {activeAlarms.length === 0 && (
+                  <Typography color="textSecondary" textAlign="center" sx={{ py: 2 }}>
+                    Tidak ada alarm dalam 60 menit ke depan
+                  </Typography>
+                )}
+              </CardContent>
+            </Card>
+          </Grid>
+        </Grid>
+      </Container>
     </div>
   );
 }
