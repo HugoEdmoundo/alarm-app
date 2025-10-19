@@ -24,7 +24,7 @@ import { useAlarm } from '../hooks/useAlarm';
 
 export default function Dashboard() {
   const { currentAlarm, isPlaying, stopAlarm, activeAlarms } = useAlarmEngine();
-  const { prayerTimes, city } = usePrayerTime();
+  const { prayerTimes, location } = usePrayerTime();
   const { prayerAlarms, studyAlarms } = useAlarm();
   const [currentTime, setCurrentTime] = useState<Date | null>(null);
 
@@ -101,7 +101,7 @@ export default function Dashboard() {
             }) ?? ''}
           </Typography>
           <Chip 
-            label={`Lokasi: ${city}`}
+            label={`Lokasi: ${location?.city ?? 'Menunggu data'}`}
             variant="outlined"
             sx={{ mt: 1 }}
           />
