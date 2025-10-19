@@ -44,7 +44,6 @@ import {
 } from '@mui/icons-material';
 import Navbar from '../../components/Navbar';
 import { useStudyTime } from '../../hooks/useStudyTime';
-import { StudyAlarm } from '../../types';
 
 interface TabPanelProps {
   children?: React.ReactNode;
@@ -78,12 +77,11 @@ const DAYS = [
 ];
 
 const DEFAULT_SOUNDS = [
-  { value: 'bells/bell-1.mp3', label: 'Bell Sekolah 1' },
-  { value: 'bells/bell-2.mp3', label: 'Bell Sekolah 2' },
-  { value: 'bells/bell-3.mp3', label: 'Bell Sekolah 3' },
-  { value: 'notifications/chime.mp3', label: 'Chime' },
-  { value: 'notifications/beep.mp3', label: 'Beep' },
-  { value: 'adhan/dzuhur.mp3', label: 'Adzan' }
+  { value: '/alarm/adzan.mp3', label: 'Adzan' },
+  { value: '/alarm/pra-adzan.mp3', label: 'Pra-Adzan' },
+  { value: '/alarm/bell.mp3', label: 'Bell Sekolah' },
+  { value: '/alarm/chime.mp3', label: 'Chime' },
+  { value: '/alarm/notification.mp3', label: 'Notifikasi' }
 ];
 
 export default function StudyTime() {
@@ -99,9 +97,9 @@ export default function StudyTime() {
     testAlarmSound
   } = useStudyTime();
 
-  const [selectedTab, setSelectedTab] = useState(new Date().getDay()); // Default to current day
+  const [selectedTab, setSelectedTab] = useState(new Date().getDay());
   const [alarmDialogOpen, setAlarmDialogOpen] = useState(false);
-  const [editingAlarm, setEditingAlarm] = useState<StudyAlarm | null>(null);
+  const [editingAlarm, setEditingAlarm] = useState<any>(null);
   const [dayMenuAnchor, setDayMenuAnchor] = useState<null | HTMLElement>(null);
   const [selectedDayForMenu, setSelectedDayForMenu] = useState<number | null>(null);
 
@@ -110,7 +108,7 @@ export default function StudyTime() {
     day: selectedTab,
     time: '07:00',
     label: '',
-    sound: 'bells/bell-1.mp3',
+    sound: '/alarm/adzan.mp3',
     volume: 80,
     duration: 30,
     enabled: true,
@@ -123,7 +121,7 @@ export default function StudyTime() {
       day: selectedTab,
       time: '07:00',
       label: '',
-      sound: 'bells/bell-1.mp3',
+      sound: '/alarm/adzan.mp3',
       volume: 80,
       duration: 30,
       enabled: true,
@@ -134,7 +132,7 @@ export default function StudyTime() {
     setAlarmDialogOpen(true);
   };
 
-  const handleEditAlarm = (alarm: StudyAlarm) => {
+  const handleEditAlarm = (alarm: any) => {
     setAlarmForm({
       day: alarm.day,
       time: alarm.time,
@@ -188,16 +186,28 @@ export default function StudyTime() {
   };
 
   const currentDayAlarms = studyAlarms[selectedTab] || [];
-  const enabledAlarmsCount = currentDayAlarms.filter(alarm => alarm.enabled).length;
+  const enabledAlarmsCount = currentDayAlarms.filter((alarm: any) => alarm.enabled).length;
 
   // Statistics
   const stats = useMemo(() => {
-    const totalAlarms = Object.values(studyAlarms).flat().length;
-    const enabledAlarms = Object.values(studyAlarms).flat().filter(alarm => alarm.enabled).length;
-    const weeklyAlarms = Object.values(studyAlarms).flat().filter(alarm => alarm.repeatWeekly).length;
+    const allAlarms = Object.values(studyAlarms).flat();
+    const totalAlarms = allAlarms.length;
+    const enabledAlarms = allAlarms.filter((alarm: any) => alarm.enabled).length;
+    const weeklyAlarms = allAlarms.filter((alarm: any) => alarm.repeatWeekly).length;
     
     return { totalAlarms, enabledAlarms, weeklyAlarms };
   }, [studyAlarms]);
+
+  if (loading) {
+    return (
+      <div>
+        <Navbar />
+        <Container maxWidth="lg" sx={{ mt: 4, mb: 4, textAlign: 'center' }}>
+          <Typography>Loading...</Typography>
+        </Container>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -342,7 +352,7 @@ export default function StudyTime() {
 
                   {/* Alarm List */}
                   <List>
-                    {currentDayAlarms.map((alarm, index) => (
+                    {currentDayAlarms.map((alarm: any, index: number) => (
                       <ListItem
                         key={alarm.id}
                         divider={index < currentDayAlarms.length - 1}
@@ -496,7 +506,7 @@ export default function StudyTime() {
                     label="Notifikasi Sebelum (menit)"
                     type="number"
                     value={alarmForm.notificationBefore}
-                    onChange={(e) => setAlarmForm({ ...alarmForm, notificationBefore: parseInt(e.target.value) })}
+                    onChange={(e) => setAlarmForm({ ...alarmForm, notificationBefore: parseInt(e.target.value) || 0 })}
                     inputProps={{ min: 0, max: 60 }}
                     helperText="0 untuk tidak ada notifikasi"
                     fullWidth
@@ -521,7 +531,7 @@ export default function StudyTime() {
                     label="Durasi Alarm (detik)"
                     type="number"
                     value={alarmForm.duration}
-                    onChange={(e) => setAlarmForm({ ...alarmForm, duration: parseInt(e.target.value) })}
+                    onChange={(e) => setAlarmForm({ ...alarmForm, duration: parseInt(e.target.value) || 30 })}
                     inputProps={{ min: 5, max: 300 }}
                     helperText="Lama alarm berbunyi"
                     fullWidth

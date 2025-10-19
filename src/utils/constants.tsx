@@ -16,9 +16,9 @@ export interface AlarmSound {
 }
 
 export const ALARM_SOUNDS: AlarmSound[] = [
-  { value: 'adzan.mp3', label: 'Adzan' },
-  { value: 'pra-adzan.mp3', label: 'Pra-Adzan' },
-  { value: 'bell.mp3', label: 'Bell Sekolah' },
-  { value: 'chime.mp3', label: 'Chime' },
-  { value: 'notification.mp3', label: 'Notifikasi' }
+  { value: '/alarm/adzan.mp3', label: 'Adzan' },
+  { value: '/alarm/pra-adzan.mp3', label: 'Pra-Adzan' },
+  { value: '/alarm/bell.mp3', label: 'Bell Sekolah' },
+  { value: '/alarm/chime.mp3', label: 'Chime' },
+  { value: '/alarm/notification.mp3', label: 'Notifikasi' }
 ];

@@ -1,115 +1,168 @@
+'use client';
 import { useState, useEffect, useCallback } from 'react';
-import { StudyAlarm } from '../types';
-import { storage } from '../utils/storage';
+import { StudyAlarm } from '../../types';
 
-interface UseStudyTimeReturn {
-  studyAlarms: { [key: number]: StudyAlarm[] };
-  loading: boolean;
-  addStudyAlarm: (alarm: Omit<StudyAlarm, 'id'>) => void;
-  updateStudyAlarm: (alarmId: string, updates: Partial<StudyAlarm>) => void;
-  deleteStudyAlarm: (alarmId: string) => void;
-  toggleAlarm: (alarmId: string, enabled: boolean) => void;
-  copyDayAlarms: (sourceDay: number, targetDay: number) => void;
-  clearDayAlarms: (day: number) => void;
-  testAlarmSound: (sound: string, volume: number) => void;
-  getDayAlarms: (day: number) => StudyAlarm[];
-}
+// Default alarm sounds
+const DEFAULT_SOUNDS = [
+  { value: '/alarm/adzan.mp3', label: 'Adzan' },
+  { value: '/alarm/pra-adzan.mp3', label: 'Pra-Adzan' },
+  { value: '/alarm/bell.mp3', label: 'Bell Sekolah' },
+  { value: '/alarm/chime.mp3', label: 'Chime' },
+  { value: '/alarm/notification.mp3', label: 'Notifikasi' }
+];
 
-export const useStudyTime = (): UseStudyTimeReturn => {
+export const useStudyTime = () => {
   const [studyAlarms, setStudyAlarms] = useState<{ [key: number]: StudyAlarm[] }>({});
   const [loading, setLoading] = useState(true);
 
-  // Load alarms from storage
+  // Load alarms from localStorage
   useEffect(() => {
-    const savedAlarms = storage.get<{ [key: number]: StudyAlarm[] }>('studyAlarms') || {};
-    setStudyAlarms(savedAlarms);
-    setLoading(false);
-  }, []);
-
-  // Save to storage when alarms change
-  useEffect(() => {
-    if (!loading) {
-      storage.set('studyAlarms', studyAlarms);
-    }
-  }, [studyAlarms, loading]);
-
-  const addStudyAlarm = useCallback((alarmData: Omit<StudyAlarm, 'id'>) => {
-    const alarmId = Date.now().toString();
-    const newAlarm: StudyAlarm = {
-      ...alarmData,
-      id: alarmId
+    const loadAlarms = () => {
+      try {
+        const saved = localStorage.getItem('study-alarms');
+        if (saved) {
+          setStudyAlarms(JSON.parse(saved));
+        }
+      } catch (error) {
+        console.error('Error loading alarms:', error);
+      } finally {
+        setLoading(false);
+      }
     };
 
-    setStudyAlarms(prev => ({
-      ...prev,
-      [alarmData.day]: [...(prev[alarmData.day] || []), newAlarm].sort((a, b) => 
-        a.time.localeCompare(b.time)
-      )
-    }));
+    loadAlarms();
   }, []);
 
-  const updateStudyAlarm = useCallback((alarmId: string, updates: Partial<StudyAlarm>) => {
+  // Save alarms to localStorage
+  const saveAlarms = useCallback((alarms: { [key: number]: StudyAlarm[] }) => {
+    try {
+      localStorage.setItem('study-alarms', JSON.stringify(alarms));
+      setStudyAlarms(alarms);
+    } catch (error) {
+      console.error('Error saving alarms:', error);
+    }
+  }, []);
+
+  // Add new alarm
+  const addStudyAlarm = useCallback((alarmData: Omit<StudyAlarm, 'id'>) => {
+    const newAlarm: StudyAlarm = {
+      ...alarmData,
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 9)
+    };
+
     setStudyAlarms(prev => {
-      const newAlarms = { ...prev };
-      Object.keys(newAlarms).forEach(dayStr => {
-        const day = parseInt(dayStr);
-        newAlarms[day] = newAlarms[day].map(alarm =>
-          alarm.id === alarmId ? { ...alarm, ...updates } : alarm
-        ).sort((a, b) => a.time.localeCompare(b.time));
-      });
-      return newAlarms;
+      const dayAlarms = prev[alarmData.day] || [];
+      const updatedAlarms = {
+        ...prev,
+        [alarmData.day]: [...dayAlarms, newAlarm].sort((a, b) => a.time.localeCompare(b.time))
+      };
+      localStorage.setItem('study-alarms', JSON.stringify(updatedAlarms));
+      return updatedAlarms;
     });
   }, []);
 
+  // Update existing alarm
+  const updateStudyAlarm = useCallback((alarmId: string, alarmData: Partial<StudyAlarm>) => {
+    setStudyAlarms(prev => {
+      const updatedAlarms = { ...prev };
+      
+      Object.keys(updatedAlarms).forEach(dayKey => {
+        const day = parseInt(dayKey);
+        const dayAlarms = updatedAlarms[day] || [];
+        const alarmIndex = dayAlarms.findIndex(alarm => alarm.id === alarmId);
+        
+        if (alarmIndex !== -1) {
+          const updatedAlarm = { ...dayAlarms[alarmIndex], ...alarmData };
+          dayAlarms[alarmIndex] = updatedAlarm;
+          updatedAlarms[day] = dayAlarms.sort((a, b) => a.time.localeCompare(b.time));
+        }
+      });
+
+      localStorage.setItem('study-alarms', JSON.stringify(updatedAlarms));
+      return updatedAlarms;
+    });
+  }, []);
+
+  // Delete alarm
   const deleteStudyAlarm = useCallback((alarmId: string) => {
     setStudyAlarms(prev => {
-      const newAlarms = { ...prev };
-      Object.keys(newAlarms).forEach(dayStr => {
-        const day = parseInt(dayStr);
-        newAlarms[day] = newAlarms[day].filter(alarm => alarm.id !== alarmId);
+      const updatedAlarms = { ...prev };
+      
+      Object.keys(updatedAlarms).forEach(dayKey => {
+        const day = parseInt(dayKey);
+        updatedAlarms[day] = (updatedAlarms[day] || []).filter(alarm => alarm.id !== alarmId);
       });
-      return newAlarms;
+
+      localStorage.setItem('study-alarms', JSON.stringify(updatedAlarms));
+      return updatedAlarms;
     });
   }, []);
 
+  // Toggle alarm enabled/disabled
   const toggleAlarm = useCallback((alarmId: string, enabled: boolean) => {
-    updateStudyAlarm(alarmId, { enabled });
-  }, [updateStudyAlarm]);
-
-  const copyDayAlarms = useCallback((sourceDay: number, targetDay: number) => {
     setStudyAlarms(prev => {
-      const sourceAlarms = prev[sourceDay] || [];
-      const copiedAlarms = sourceAlarms.map(alarm => ({
+      const updatedAlarms = { ...prev };
+      
+      Object.keys(updatedAlarms).forEach(dayKey => {
+        const day = parseInt(dayKey);
+        const dayAlarms = updatedAlarms[day] || [];
+        const alarmIndex = dayAlarms.findIndex(alarm => alarm.id === alarmId);
+        
+        if (alarmIndex !== -1) {
+          dayAlarms[alarmIndex] = { ...dayAlarms[alarmIndex], enabled };
+        }
+      });
+
+      localStorage.setItem('study-alarms', JSON.stringify(updatedAlarms));
+      return updatedAlarms;
+    });
+  }, []);
+
+  // Copy alarms from one day to another
+  const copyDayAlarms = useCallback((fromDay: number, toDay: number) => {
+    setStudyAlarms(prev => {
+      const sourceAlarms = prev[fromDay] || [];
+      const newAlarms = sourceAlarms.map(alarm => ({
         ...alarm,
-        id: Date.now().toString() + Math.random(),
-        day: targetDay
+        id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+        day: toDay
       }));
 
-      return {
+      const updatedAlarms = {
         ...prev,
-        [targetDay]: [...(prev[targetDay] || []), ...copiedAlarms].sort((a, b) => 
-          a.time.localeCompare(b.time)
-        )
+        [toDay]: [...(prev[toDay] || []), ...newAlarms].sort((a, b) => a.time.localeCompare(b.time))
       };
+
+      localStorage.setItem('study-alarms', JSON.stringify(updatedAlarms));
+      return updatedAlarms;
     });
   }, []);
 
+  // Clear all alarms for a day
   const clearDayAlarms = useCallback((day: number) => {
-    setStudyAlarms(prev => ({
-      ...prev,
-      [day]: []
-    }));
+    setStudyAlarms(prev => {
+      const updatedAlarms = { ...prev };
+      delete updatedAlarms[day];
+      localStorage.setItem('study-alarms', JSON.stringify(updatedAlarms));
+      return updatedAlarms;
+    });
   }, []);
 
-  const testAlarmSound = useCallback((sound: string, volume: number) => {
-    const audio = new Audio(`/audio/${sound}`);
-    audio.volume = volume / 100;
-    audio.play().catch(console.error);
+  // Test alarm sound
+  const testAlarmSound = useCallback((soundFile: string, volume: number = 80) => {
+    try {
+      const audio = new Audio(soundFile);
+      audio.volume = Math.min(Math.max(volume / 100, 0), 1);
+      
+      audio.play().catch(error => {
+        console.error('Error playing sound:', error);
+        alert(`Tidak dapat memutar suara: ${error.message}`);
+      });
+    } catch (error) {
+      console.error('Error testing alarm sound:', error);
+      alert('Error testing alarm sound. Please check console for details.');
+    }
   }, []);
-
-  const getDayAlarms = useCallback((day: number): StudyAlarm[] => {
-    return studyAlarms[day] || [];
-  }, [studyAlarms]);
 
   return {
     studyAlarms,
@@ -120,7 +173,6 @@ export const useStudyTime = (): UseStudyTimeReturn => {
     toggleAlarm,
     copyDayAlarms,
     clearDayAlarms,
-    testAlarmSound,
-    getDayAlarms
+    testAlarmSound
   };
 };
