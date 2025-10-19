@@ -22,6 +22,7 @@ interface UseAlarmReturn {
 export const useAlarm = (): UseAlarmReturn => {
   const [prayerAlarms, setPrayerAlarms] = useState<{ [key: string]: PrayerAlarm[] }>({});
   const [studyAlarms, setStudyAlarms] = useState<{ [key: string]: StudyAlarm[] }>({});
+  const [initialized, setInitialized] = useState(false);
 
   // Load alarms from localStorage
   useEffect(() => {
@@ -30,16 +31,21 @@ export const useAlarm = (): UseAlarmReturn => {
     
     setPrayerAlarms(savedPrayerAlarms);
     setStudyAlarms(savedStudyAlarms);
+    setInitialized(true);
   }, []);
 
   // Save alarms to localStorage when they change
   useEffect(() => {
-    storage.set('prayerAlarms', prayerAlarms);
-  }, [prayerAlarms]);
+    if (initialized) {
+      storage.set('prayerAlarms', prayerAlarms);
+    }
+  }, [prayerAlarms, initialized]);
 
   useEffect(() => {
-    storage.set('studyAlarms', studyAlarms);
-  }, [studyAlarms]);
+    if (initialized) {
+      storage.set('studyAlarms', studyAlarms);
+    }
+  }, [studyAlarms, initialized]);
 
   // Prayer alarm functions
   const addPrayerAlarm = (

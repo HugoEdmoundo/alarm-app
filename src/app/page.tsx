@@ -23,7 +23,7 @@ import { usePrayerTime } from '../hooks/usePrayerTime';
 import { useAlarm } from '../hooks/useAlarm';
 
 export default function Dashboard() {
-  const { currentAlarm, isPlaying, stopAlarm, activeAlarms } = useAlarmEngine();
+  const { currentAlarm, isPlaying, stopAlarm, nextAlarm, activeAlarms } = useAlarmEngine();
   const { prayerTimes, location } = usePrayerTime();
   const { prayerAlarms, studyAlarms } = useAlarm();
   const [currentTime, setCurrentTime] = useState<Date | null>(null);
@@ -35,11 +35,6 @@ export default function Dashboard() {
     }, 1000);
     return () => clearInterval(timer);
   }, []);
-
-  const getNextAlarm = () => {
-    if (activeAlarms.length > 0) return activeAlarms[0];
-    return null;
-  };
 
   const getActiveAlarmCount = () => {
     const prayerCount = Object.values(prayerAlarms)
@@ -116,16 +111,16 @@ export default function Dashboard() {
                 <Typography variant="h6" gutterBottom>
                   Alarm Berikutnya
                 </Typography>
-                {getNextAlarm() ? (
+                {nextAlarm ? (
                   <>
                     <Typography variant="h4" color="primary" gutterBottom>
-                      <CountdownTimer targetTime={getNextAlarm()!.time} />
+                      <CountdownTimer targetTime={nextAlarm.time} />
                     </Typography>
                     <Typography variant="body1">
-                      {getNextAlarm()!.label}
+                      {nextAlarm.label}
                     </Typography>
                     <Typography variant="body2" color="textSecondary">
-                      {getNextAlarm()!.time.toLocaleTimeString('id-ID')}
+                      {nextAlarm.time.toLocaleTimeString('id-ID')}
                     </Typography>
                   </>
                 ) : (

@@ -46,6 +46,7 @@ export const useAlarmEngine = (): UseAlarmEngineReturn => {
   // State
   const [activeAlarms, setActiveAlarms] = useState<ActiveAlarm[]>([]);
   const [currentAlarm, setCurrentAlarm] = useState<ActiveAlarm | null>(null);
+  const [nextScheduledAlarm, setNextScheduledAlarm] = useState<ActiveAlarm | null>(null);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [alarmHistory, setAlarmHistory] = useState<ActiveAlarm[]>([]);
   const [isSilentMode, setIsSilentMode] = useState<boolean>(false);
@@ -132,6 +133,7 @@ export const useAlarmEngine = (): UseAlarmEngineReturn => {
     setIsSilentMode(checkSilentMode());
 
     const upcomingAlarms: ActiveAlarm[] = [];
+    const allUpcomingAlarms: ActiveAlarm[] = [];
     const triggeredAlarms: ActiveAlarm[] = [];
 
     // Get current settings
@@ -163,8 +165,7 @@ export const useAlarmEngine = (): UseAlarmEngineReturn => {
           priority: alarm.alarmType === 'adzan' ? 1 : 2 // Adzan has higher priority
         };
         triggeredAlarms.push(activeAlarm);
-      } else if (alarmTime > now && alarmTime.getTime() - now.getTime() <= 60000) {
-        // Within next minute, add to upcoming
+      } else if (alarmTime > now) {
         const activeAlarm: ActiveAlarm = {
           id: alarm.id,
           type: 'prayer',
@@ -176,7 +177,11 @@ export const useAlarmEngine = (): UseAlarmEngineReturn => {
           originalTime: alarmTime,
           priority: alarm.alarmType === 'adzan' ? 1 : 2
         };
-        upcomingAlarms.push(activeAlarm);
+        allUpcomingAlarms.push(activeAlarm);
+
+        if (alarmTime.getTime() - now.getTime() <= 60000) {
+          upcomingAlarms.push(activeAlarm);
+        }
       }
     });
 
@@ -208,8 +213,7 @@ export const useAlarmEngine = (): UseAlarmEngineReturn => {
           priority: 3 // Study alarms have lower priority
         };
         triggeredAlarms.push(activeAlarm);
-      } else if (alarmTime > now && alarmTime.getTime() - now.getTime() <= 60000) {
-        // Within next minute, add to upcoming
+      } else if (alarmTime > now) {
         const activeAlarm: ActiveAlarm = {
           id: alarm.id,
           type: 'study',
@@ -221,7 +225,11 @@ export const useAlarmEngine = (): UseAlarmEngineReturn => {
           originalTime: alarmTime,
           priority: 3
         };
-        upcomingAlarms.push(activeAlarm);
+        allUpcomingAlarms.push(activeAlarm);
+
+        if (alarmTime.getTime() - now.getTime() <= 60000) {
+          upcomingAlarms.push(activeAlarm);
+        }
       }
 
       // Check notification before
@@ -241,7 +249,7 @@ export const useAlarmEngine = (): UseAlarmEngineReturn => {
             priority: 4 // Notifications have lowest priority
           };
           triggeredAlarms.push(notificationAlarm);
-        } else if (notificationTime > now && notificationTime.getTime() - now.getTime() <= 60000) {
+        } else if (notificationTime > now) {
           const notificationAlarm: ActiveAlarm = {
             id: `${alarm.id}-notification`,
             type: 'study',
@@ -253,7 +261,11 @@ export const useAlarmEngine = (): UseAlarmEngineReturn => {
             originalTime: alarmTime,
             priority: 4
           };
-          upcomingAlarms.push(notificationAlarm);
+          allUpcomingAlarms.push(notificationAlarm);
+
+          if (notificationTime.getTime() - now.getTime() <= 60000) {
+            upcomingAlarms.push(notificationAlarm);
+          }
         }
       }
     });
@@ -266,6 +278,10 @@ export const useAlarmEngine = (): UseAlarmEngineReturn => {
 
     // Update state
     setActiveAlarms(upcomingAlarms);
+    
+    // Update next scheduled alarm from all upcoming ones
+    allUpcomingAlarms.sort((a, b) => a.time.getTime() - b.time.getTime());
+    setNextScheduledAlarm(allUpcomingAlarms.length > 0 ? allUpcomingAlarms[0] : null);
 
     // Trigger alarms if none is currently playing
     if (!isPlaying && triggeredAlarms.length > 0) {
@@ -396,7 +412,7 @@ export const useAlarmEngine = (): UseAlarmEngineReturn => {
   }, [alarmHistory]);
 
   // Get next alarm
-  const nextAlarm = activeAlarms.length > 0 ? activeAlarms[0] : null;
+  const nextAlarm = nextScheduledAlarm;
 
   // Get alarm count
   const alarmCount = activeAlarms.length;
