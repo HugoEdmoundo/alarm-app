@@ -353,6 +353,8 @@ export default function StudyTime() {
                         }}
                       >
                         <ListItemText
+                          primaryTypographyProps={{ component: 'div' }}
+                          secondaryTypographyProps={{ component: 'div' }}
                           primary={
                             <Box display="flex" alignItems="center" gap={1}>
                               <Typography variant="h6">
@@ -374,10 +376,10 @@ export default function StudyTime() {
                           }
                           secondary={
                             <Box>
-                              <Typography variant="body1" fontWeight="medium">
+                              <Typography variant="body1" fontWeight="medium" component="span">
                                 {alarm.label}
                               </Typography>
-                              <Typography variant="body2" color="textSecondary">
+                              <Typography variant="body2" color="textSecondary" component="span">
                                 {DEFAULT_SOUNDS.find(s => s.value === alarm.sound)?.label || alarm.sound} 
                                 • Volume: {alarm.volume}% • Durasi: {alarm.duration}s
                               </Typography>

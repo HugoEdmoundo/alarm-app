@@ -26,9 +26,10 @@ export default function Dashboard() {
   const { currentAlarm, isPlaying, stopAlarm, activeAlarms } = useAlarmEngine();
   const { prayerTimes, city } = usePrayerTime();
   const { prayerAlarms, studyAlarms } = useAlarm();
-  const [currentTime, setCurrentTime] = useState(new Date());
+  const [currentTime, setCurrentTime] = useState<Date | null>(null);
 
   useEffect(() => {
+    setCurrentTime(new Date());
     const timer = setInterval(() => {
       setCurrentTime(new Date());
     }, 1000);
@@ -70,7 +71,7 @@ export default function Dashboard() {
             {currentAlarm?.label}
           </Typography>
           <Typography color="textSecondary">
-            Waktu: {currentTime.toLocaleTimeString('id-ID')}
+            Waktu: {currentTime?.toLocaleTimeString('id-ID') ?? '--:--:--'}
           </Typography>
         </DialogContent>
         <DialogActions>
@@ -89,15 +90,15 @@ export default function Dashboard() {
         {/* Header with Current Time */}
         <Box sx={{ mb: 4, textAlign: 'center' }}>
           <Typography variant="h2" component="div" gutterBottom>
-            {currentTime.toLocaleTimeString('id-ID')}
+            {currentTime?.toLocaleTimeString('id-ID') ?? '--:--:--'}
           </Typography>
           <Typography variant="h6" color="textSecondary">
-            {currentTime.toLocaleDateString('id-ID', { 
+            {currentTime?.toLocaleDateString('id-ID', { 
               weekday: 'long',
               year: 'numeric',
               month: 'long',
               day: 'numeric'
-            })}
+            }) ?? ''}
           </Typography>
           <Chip 
             label={`Lokasi: ${city}`}
